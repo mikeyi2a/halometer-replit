@@ -1,0 +1,191 @@
+import { useState } from "react";
+import { SidebarProvider } from "@/components/ui/sidebar";
+import { HaloMeterLogo } from "@/components/HaloMeterLogo";
+import { SearchInterface } from "@/components/SearchInterface";
+import { AnalysisResultSidebar } from "@/components/AnalysisResultSidebar";
+import { DetailedAnalysisBreakdown } from "@/components/DetailedAnalysisBreakdown";
+import { AnalysisHistory } from "@/components/AnalysisHistory";
+import { PixelCanvas } from "@/components/PixelCanvas";
+import { useAnalysisHistory } from "@/hooks/useAnalysisHistory";
+import { AnalysisResult, TIERS, HistoryItem } from "@/types/analysis";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Brain, Menu } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+
+export default function Index() {
+  const [isLoading, setIsLoading] = useState(false);
+  const [currentAnalysis, setCurrentAnalysis] = useState<AnalysisResult | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const { history, addToHistory, clearHistory } = useAnalysisHistory();
+  const { toast } = useToast();
+
+  const handleAnalyze = async (songTitle: string, artist: string, manualLyrics?: string) => {
+    setIsLoading(true);
+    setCurrentAnalysis(null);
+
+    try {
+      // This will be replaced with actual API call in Task 2
+      const response = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ songTitle, artist, manualLyrics }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Analysis failed");
+      }
+
+      const result: AnalysisResult = await response.json();
+      setCurrentAnalysis(result);
+      addToHistory(result);
+
+      toast({
+        title: "Analysis Complete",
+        description: `${songTitle} by ${artist} has been analyzed.`,
+      });
+    } catch (error) {
+      console.error("Analysis error:", error);
+      toast({
+        title: "Analysis Failed",
+        description: "There was an error analyzing the song. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleReanalyze = (item: HistoryItem) => {
+    handleAnalyze(item.songTitle, item.artist);
+  };
+
+  return (
+    <SidebarProvider>
+      <div className="min-h-screen bg-background text-foreground">
+        <div
+          className={`grid h-screen transition-all duration-300 ${
+            sidebarOpen ? "grid-cols-app-expanded" : "grid-cols-app-collapsed"
+          }`}
+        >
+          {/* Left Sidebar */}
+          <aside className="border-r border-border bg-sidebar p-6 overflow-y-auto">
+            <div className="space-y-8">
+              <div className="flex items-center justify-between">
+                <HaloMeterLogo size={sidebarOpen ? "md" : "lg"} />
+                {sidebarOpen && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setSidebarOpen(false)}
+                    data-testid="button-collapse-sidebar"
+                  >
+                    <Menu className="h-5 w-5" />
+                  </Button>
+                )}
+              </div>
+
+              {sidebarOpen && (
+                <>
+                  <div className="space-y-2">
+                    <h2 className="text-2xl font-bold">HaloMeter</h2>
+                    <p className="text-sm text-muted-foreground">
+                      AI-Powered Spiritual Song Analysis
+                    </p>
+                  </div>
+
+                  <AnalysisHistory
+                    history={history}
+                    onReanalyze={handleReanalyze}
+                    onClear={clearHistory}
+                  />
+                </>
+              )}
+
+              {!sidebarOpen && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setSidebarOpen(true)}
+                  className="w-full"
+                  data-testid="button-expand-sidebar"
+                >
+                  <Menu className="h-5 w-5" />
+                </Button>
+              )}
+            </div>
+          </aside>
+
+          {/* Main Content */}
+          <main className="overflow-y-auto">
+            <div className="max-w-4xl mx-auto p-8 space-y-8">
+              <SearchInterface onAnalyze={handleAnalyze} isLoading={isLoading} />
+
+              {isLoading && (
+                <Card className="relative p-12 border-card-border overflow-hidden">
+                  <PixelCanvas />
+                  <div className="relative z-10 text-center space-y-4">
+                    <Brain className="h-16 w-16 mx-auto text-primary animate-pulse" />
+                    <div className="space-y-2">
+                      <h3 className="text-xl font-semibold">AI Analysis in Progress...</h3>
+                      <p className="text-sm text-muted-foreground">
+                        Analyzing spiritual influence across multiple dimensions
+                      </p>
+                    </div>
+                  </div>
+                </Card>
+              )}
+
+              {!isLoading && !currentAnalysis && (
+                <Card className="relative p-12 border-card-border overflow-hidden" data-testid="card-welcome">
+                  <PixelCanvas className="opacity-30" />
+                  <div className="relative z-10 space-y-8">
+                    <div className="text-center space-y-4">
+                      <h2 className="text-3xl font-bold">Welcome to HaloMeter</h2>
+                      <p className="text-muted-foreground max-w-2xl mx-auto">
+                        Analyze songs for spiritual influence using advanced AI. Our system
+                        evaluates lyrics, artist history, sound, and visuals to provide
+                        comprehensive spiritual analysis.
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+                      {TIERS.map((tier) => (
+                        <div
+                          key={tier.name}
+                          className="text-center p-4 rounded-lg bg-card/50 border border-card-border"
+                        >
+                          <div className="text-3xl mb-2">{tier.emoji}</div>
+                          <p className="text-xs font-semibold">{tier.name}</p>
+                          <p className="text-xs text-muted-foreground font-mono">
+                            {tier.range[0]}-{tier.range[1]}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </Card>
+              )}
+
+              {!isLoading && currentAnalysis && (
+                <DetailedAnalysisBreakdown result={currentAnalysis} />
+              )}
+            </div>
+          </main>
+
+          {/* Right Sidebar */}
+          <aside className="border-l border-border bg-sidebar p-6 overflow-y-auto">
+            {currentAnalysis && <AnalysisResultSidebar result={currentAnalysis} />}
+            {!currentAnalysis && (
+              <Card className="p-6 border-card-border h-full flex items-center justify-center">
+                <p className="text-sm text-muted-foreground text-center">
+                  Analysis results will appear here
+                </p>
+              </Card>
+            )}
+          </aside>
+        </div>
+      </div>
+    </SidebarProvider>
+  );
+}

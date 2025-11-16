@@ -6,9 +6,9 @@ export default {
   theme: {
     extend: {
       borderRadius: {
-        lg: ".5625rem", /* 9px */
-        md: ".375rem", /* 6px */
-        sm: ".1875rem", /* 3px */
+        lg: "1.25rem", /* 20px */
+        md: "1.25rem", /* 20px */
+        sm: ".625rem", /* 10px */
       },
       colors: {
         // Flat / base colors (regular buttons)
@@ -81,6 +81,15 @@ export default {
           busy: "rgb(239 68 68)",
           offline: "rgb(156 163 175)",
         },
+        halometer: {
+          bg: "#0F0F0F",
+          blue: "#4461F2",
+          celestial: "#91F291",
+          neutral: "#C7C7C7",
+          shadowed: "#FFD166",
+          occult: "#FF6B6B",
+          infernal: "#B7094C",
+        },
       },
       fontFamily: {
         sans: ["var(--font-sans)"],
@@ -96,10 +105,24 @@ export default {
           from: { height: "var(--radix-accordion-content-height)" },
           to: { height: "0" },
         },
+        "pulse-radar": {
+          "0%, 100%": { opacity: "1", transform: "scale(1)" },
+          "50%": { opacity: "0.5", transform: "scale(1.05)" },
+        },
+        float: {
+          "0%, 100%": { transform: "translateY(0)" },
+          "50%": { transform: "translateY(-10px)" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
+        "pulse-radar": "pulse-radar 2s ease-in-out infinite",
+        float: "float 3s ease-in-out infinite",
+      },
+      gridTemplateColumns: {
+        "app-expanded": "320px 1fr 300px",
+        "app-collapsed": "80px 1fr 300px",
       },
     },
   },
