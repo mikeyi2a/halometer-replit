@@ -31,10 +31,17 @@ export async function analyzeSongWithGemini(songData: SongData): Promise<Analysi
   const devilRefs = songData.lyrics ? detectDevilReferences(songData.lyrics) : [];
   const sexualContent = songData.lyrics ? detectSexualContent(songData.lyrics) : null;
 
-  // Always use fallback for now - Gemini integration needs proper testing
-  // TODO: Enable Gemini once AI_INTEGRATIONS_GEMINI_API_KEY is properly configured
-  console.log("Using deterministic analysis (Gemini integration available but using fallback for reliability)");
-  return generateDeterministicAnalysis(songData, devilRefs, sexualContent);
+  try {
+    console.log("Attempting Gemini AI analysis with artist research...");
+    const prompt = buildAnalysisPrompt(songData, devilRefs, sexualContent);
+    const aiResponse = await generateStructuredAnalysis(prompt);
+    
+    console.log("✓ Gemini analysis successful");
+    return buildAnalysisResult(songData, aiResponse, devilRefs, sexualContent);
+  } catch (error) {
+    console.log("⚠ Gemini analysis failed, using deterministic fallback:", error);
+    return generateDeterministicAnalysis(songData, devilRefs, sexualContent);
+  }
 }
 
 function buildAnalysisPrompt(
@@ -59,7 +66,29 @@ ${sexualContent ? `⚠️ SEXUAL CONTENT DETECTED: ${sexualContent.terms.join(",
 Analyze across 4 categories (provide scores 0-100, where higher = more spiritually dangerous):
 
 1. LYRICS (40% weight): Analyze lyrical content for spiritual themes. Be SPECIFIC - cite actual phrases/lines.
-2. ARTIST HISTORY (25% weight): Consider the artist's background, public statements, affiliations. Be SPECIFIC.
+
+2. ARTIST HISTORY (25% weight): CRITICAL SCORING CRITERIA
+   Research ${songData.artist} and look for CONSISTENT THEMES that oppose God:
+   
+   **HIGH PRIORITY THEMES (Major red flags):**
+   - Drug glorification: lean, percocet, pills, codeine, opioids, substance abuse glorification
+   - Devil worship/occult: Satan references, demon imagery, occult symbols, anti-Christian themes
+   - Money worship: Excessive wealth focus, materialism as identity, greed glorification (not just success)
+   - Blasphemy: Mocking God/faith, anti-religious statements, God complex
+   
+   **SECONDARY THEMES:**
+   - Lust/sexual content: Explicit sexual themes, objectification, promiscuity glorification
+   - Violence glorification: Murder, gang activity celebration
+   
+   **SCORING GUIDE FOR ARTIST HISTORY:**
+   - 20-30: Clean artist, no concerning patterns
+   - 31-50: Some worldly themes but not consistently opposing God
+   - 51-70: Consistent promotion of 2-3 God-opposing themes (drugs OR money worship OR lust)
+   - 71-85: Heavy, consistent promotion of multiple themes (drugs AND money worship AND occult references)
+   - 86-95: Explicit devil worship, extreme blasphemy, or combination of all themes
+   
+   Be SPECIFIC: Cite album names, known songs, public statements, documented behavior.
+
 3. SOUND (20% weight): Evaluate musical elements, atmosphere, frequencies. Be SPECIFIC about the sound.
 4. VISUALS (15% weight): Analyze music videos, album artwork, symbolism. Be SPECIFIC.
 
