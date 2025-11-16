@@ -79,7 +79,7 @@ export function DetailedAnalysisBreakdown({ result }: DetailedAnalysisBreakdownP
 
           <div className="space-y-2">
             <p className="text-sm text-muted-foreground">
-              Score: <span className="font-mono font-semibold text-foreground">{result.categories.lyrics.score}</span>
+              Score: <span className="font-mono font-semibold text-foreground" data-testid="text-category-lyrics-score">{result.categories.lyrics.score}</span>
             </p>
             <p className="text-sm leading-relaxed" data-testid="text-lyrics-interpretation">
               {result.categories.lyrics.interpretation}
@@ -109,7 +109,7 @@ export function DetailedAnalysisBreakdown({ result }: DetailedAnalysisBreakdownP
           </div>
           <div className="space-y-2">
             <p className="text-sm text-muted-foreground">
-              Score: <span className="font-mono font-semibold text-foreground">{result.categories.artistHistory.score}</span>
+              Score: <span className="font-mono font-semibold text-foreground" data-testid="text-category-artist-score">{result.categories.artistHistory.score}</span>
             </p>
             <p className="text-sm leading-relaxed" data-testid="text-artist-interpretation">
               {result.categories.artistHistory.interpretation}
@@ -136,7 +136,7 @@ export function DetailedAnalysisBreakdown({ result }: DetailedAnalysisBreakdownP
           </div>
           <div className="space-y-2">
             <p className="text-sm text-muted-foreground">
-              Score: <span className="font-mono font-semibold text-foreground">{result.categories.sound.score}</span>
+              Score: <span className="font-mono font-semibold text-foreground" data-testid="text-category-sound-score">{result.categories.sound.score}</span>
             </p>
             <p className="text-sm leading-relaxed" data-testid="text-sound-interpretation">
               {result.categories.sound.interpretation}
@@ -163,7 +163,7 @@ export function DetailedAnalysisBreakdown({ result }: DetailedAnalysisBreakdownP
           </div>
           <div className="space-y-2">
             <p className="text-sm text-muted-foreground">
-              Score: <span className="font-mono font-semibold text-foreground">{result.categories.visuals.score}</span>
+              Score: <span className="font-mono font-semibold text-foreground" data-testid="text-category-visuals-score">{result.categories.visuals.score}</span>
             </p>
             <p className="text-sm leading-relaxed" data-testid="text-visuals-interpretation">
               {result.categories.visuals.interpretation}
