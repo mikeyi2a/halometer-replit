@@ -1,0 +1,375 @@
+# MEGA PROMPT: Recreate HaloMeter - Spiritual Song Analysis App
+
+## PROJECT OVERVIEW
+
+Build **HaloMeter**, a web application that analyzes songs for spiritual/demonic influence using AI. The app evaluates songs across multiple dimensions (lyrics, artist history, sound, visuals) and provides a spiritual influence score (0-100) with tier classifications.
+
+## TECH STACK
+
+- **Frontend Framework**: React 18.3.1 with TypeScript
+- **Build Tool**: Vite 5.4.1 with React SWC plugin
+- **Routing**: React Router DOM 6.26.2
+- **State Management**: React Query (@tanstack/react-query) 5.56.2
+- **Styling**: Tailwind CSS 3.4.11 with CSS variables, dark theme by default
+- **UI Components**: shadcn/ui (Radix UI primitives)
+- **Icons**: Lucide React 0.462.0
+- **Animations**: Framer Motion 12.23.24
+- **Charts**: Recharts 2.12.7
+- **Form Validation**: React Hook Form 7.53.0 + Zod 3.23.8
+- **Theme**: next-themes 0.3.0 (dark mode only, system disabled)
+
+## CORE FUNCTIONALITY
+
+### 1. Song Analysis System
+
+The app analyzes songs in 4 weighted categories:
+- **Lyrics** (40% weight): Analysis of lyrical content for spiritual themes, devil references, sexual content
+- **Artist History** (25% weight): Evaluation of artist background, public statements, affiliations
+- **Sound** (20% weight): Musical elements, frequency analysis, atmospheric impact
+- **Visuals** (15% weight): Music videos, album artwork, symbolism analysis
+
+**Scoring System** (0-100, higher = more dangerous spiritually):
+- 0-20: **Celestial Harmony** 🕊️ (positive spiritual content, worship music)
+- 21-40: **Earthly Neutral** 🌍 (neutral content, no spiritual concerns)
+- 41-60: **Shadowed Undertones** 🌒 (minor spiritual concerns)
+- 61-80: **Occult Overtones** 🕷️ (significant dark spiritual themes)
+- 81-100: **Infernal Anthems** 🔥 (explicit evil, devil worship, demonic content)
+
+### 2. Data Sources
+
+**Song Data:**
+- Primary: Genius API (with client token: `HxOluynT1mVq1c9Wwvm41sFL96JUHxjP2PMM4q1hfHaKZm8o9mxflOM2KSZ8Zsz3`)
+- Lyrics APIs (fallback order):
+  1. `https://api.lyrics.ovh/v1/{artist}/{songTitle}`
+  2. `https://some-random-api.com/lyrics?title={songTitle} {artist}`
+  3. `https://lyrist.vercel.app/api/{artist}/{songTitle}`
+
+**AI Analysis:**
+- OpenRouter API endpoint: `https://openrouter.ai/api/v1/chat/completions`
+- Model: `deepseek/deepseek-chat-v3-0324:free`
+- API key stored in localStorage as `halometer-openrouter-key`
+- Falls back to mock analysis if no valid API key
+
+### 3. Special Detection Features
+
+- **Devil References**: Detects terms like "devil", "satan", "666", "demon", "lucifer", "hell", "infernal", "occult", "satanic" and highlights exact lines
+- **Sexual Content**: Detects sexual/lustful terms and applies 1.5x multiplier to lyrics score
+- **Manual Lyrics Input**: Users can paste lyrics directly, bypassing API fetches
+
+## PROJECT STRUCTURE
+
+```
+src/
+├── main.tsx                    # Entry point
+├── App.tsx                     # Root component with providers
+├── index.css                   # Global styles with CSS variables
+├── components/
+│   ├── SearchInterface.tsx     # Song search form with manual lyrics option
+│   ├── AnalysisResultSidebar.tsx  # Right sidebar with score breakdown chart
+│   ├── DetailedAnalysisBreakdown.tsx  # Main analysis display with category cards
+│   ├── AnalysisHistory.tsx     # Left sidebar history component
+│   ├── ApiKeyInput.tsx         # OpenRouter API key input/settings
+│   ├── HaloMeterLogo.tsx       # Logo component with gradient and pulse
+│   └── ui/                     # shadcn/ui components (all Radix-based)
+│       ├── sidebar.tsx         # Collapsible sidebar component
+│       ├── pixel-canvas.tsx    # Animated pixel canvas web component
+│       ├── luminous-button.tsx # Special button with glow effect
+│       └── [40+ other UI components]
+├── pages/
+│   ├── Index.tsx               # Main page with grid layout
+│   └── NotFound.tsx            # 404 page
+├── services/
+│   ├── analysisService.ts      # Main analysis orchestration
+│   ├── geniusService.ts        # Genius API integration
+│   └── llmAnalysisService.ts   # OpenRouter AI analysis
+├── config/
+│   └── openrouter.ts           # OpenRouter config (endpoint, model, weights, tiers)
+├── types/
+│   └── analysis.ts             # TypeScript interfaces
+└── hooks/
+    ├── useAnalysisHistory.ts   # localStorage history hook
+    └── use-toast.ts            # Toast notifications
+
+```
+
+## UI/UX SPECIFICATIONS
+
+### Layout
+
+Three-column grid layout:
+- **Left Sidebar** (320px expanded, 80px collapsed): Logo, API key input, analysis history
+- **Main Content** (flexible): Search interface, loading states, detailed analysis
+- **Right Sidebar** (300px fixed): Analysis result summary with tier emoji, overall score, bar chart
+
+### Color Scheme
+
+**Dark Theme (default):**
+- Background: `#0a0a0a`
+- Card: `#131516`
+- Primary: `#8b5cf6` (purple)
+- Borders: `rgba(255, 255, 255, 0.08)`
+- Custom halometer colors:
+  - bg: `#0F0F0F`
+  - blue: `#4461F2`
+  - celestial: `#91F291`
+  - neutral: `#C7C7C7`
+  - shadowed: `#FFD166`
+  - occult: `#FF6B6B`
+  - infernal: `#B7094C`
+
+**Typography:**
+- Sans: "Figtree" (CSS variable: `--font-sans`)
+- Mono: "JetBrains Mono"
+- Radius: 20px (CSS variable: `--radius`)
+
+### Key Components
+
+1. **SearchInterface**: Form with song title, artist, optional collapsible manual lyrics textarea
+2. **AnalysisResultSidebar**: Displays tier emoji (🕊️🌍🌒🕷️🔥), score (0-100), and horizontal bar chart of category scores
+3. **DetailedAnalysisBreakdown**: Cards for each category showing:
+   - Lyrics: Devil references (highlighted in red), sexual content (highlighted in pink with multiplier), key phrases, interpretation
+   - Artist History: Background items, impact statement
+   - Sound: Musical elements, atmospheric impact
+   - Visuals: Specific imagery, symbolism
+   - Additional cards for specific concerns and supporting evidence
+4. **PixelCanvas**: Animated pixel effect background (appears in loading states and welcome screen)
+5. **HaloMeterLogo**: Circular gradient logo with pulse animation and "H" initial
+
+### Loading States
+
+- Shows animated PixelCanvas with Brain/PlayCircle icon
+- Displays "Real AI Analysis in Progress..." or "Demo Analysis in Progress..." based on API key presence
+- Loading message changes based on analysis type
+
+## API INTEGRATIONS
+
+### Genius API
+
+**Search Endpoint:**
+```
+GET https://api.genius.com/search?q={songTitle} {artist}
+Headers: Authorization: Bearer {GENIUS_CLIENT_TOKEN}
+```
+
+**Response Handling:**
+- Finds best match by title and artist
+- Returns song ID, title, artist, URL
+- Does NOT provide lyrics (Genius lyrics are HTML-scraped, so use alternative APIs)
+
+### Lyrics APIs
+
+All lyrics APIs should be called in sequence until one succeeds:
+1. `lyrics.ovh` - Most reliable
+2. `some-random-api.com` - Good CORS support
+3. `lyrist.vercel.app` - Simple alternative
+
+### OpenRouter API
+
+**Request:**
+```
+POST https://openrouter.ai/api/v1/chat/completions
+Headers:
+  - Authorization: Bearer {API_KEY}
+  - Content-Type: application/json
+  - HTTP-Referer: {window.location.origin}
+  - X-Title: HaloMeter
+Body: {
+  model: "deepseek/deepseek-chat-v3-0324:free",
+  messages: [{ role: "user", content: "{detailedPrompt}" }],
+  max_tokens: 1200,
+  temperature: 0.2
+}
+```
+
+**Prompt Structure:**
+- Includes song info, lyrics (if available), devil reference alerts, sexual content detection
+- Instructs AI to provide SPECIFIC examples (not generic)
+- Scoring guidelines with tier explanations
+- JSON response format specification
+
+**Response Parsing:**
+- Extracts JSON from response (handles markdown code blocks)
+- Validates response specificity (checks for generic indicators)
+- Sanitizes all string fields to prevent XSS
+- Applies sexual content multiplier if detected
+- Calculates weighted overall score
+
+## KEY FEATURES TO IMPLEMENT
+
+### 1. Analysis Flow
+
+1. User enters song title and artist (optionally provides manual lyrics)
+2. System attempts to fetch song data from Genius API
+3. System attempts to fetch lyrics from alternative APIs (if manual lyrics not provided)
+4. If valid OpenRouter API key exists:
+   - Sends comprehensive prompt to AI with all available data
+   - Parses JSON response and builds analysis result
+5. If no valid API key:
+   - Generates mock analysis with realistic scores
+   - Simulates 2-4 second delay
+6. Displays analysis in DetailedAnalysisBreakdown component
+7. Saves to history (localStorage, max 10 items)
+
+### 2. Analysis History
+
+- Stored in localStorage as `halometer-history`
+- Displays last 10 analyses with:
+  - Tier emoji
+  - Song title and artist
+  - Score percentage
+  - Timestamp
+  - "Reanalyze" button
+- Clicking history item triggers re-analysis
+
+### 3. API Key Management
+
+- Stored in localStorage as `halometer-openrouter-key`
+- Validates format: starts with `sk-or-v1-`, alphanumeric/hyphen/underscore only
+- Shows validation status (green checkmark when valid)
+- Has "show/hide" toggle and clear button
+- Security warning displayed
+- Link to OpenRouter keys page
+
+### 4. Devil Reference Detection
+
+- Regex pattern: `/devil|satan|666|six-six|demon|lucifer|hell|infernal|occult|satanic/gi`
+- Extracts exact lines containing matches
+- Highlights in red warning box in lyrics analysis
+- Should trigger high scores (85-100) when detected
+
+### 5. Sexual Content Detection
+
+- Regex pattern: `/sex|sexual|lust|lustful|seduce|seductive|bedroom|naked|nude|body|touch|kiss|love making|making love|intimate|passion|desire|arousal|pleasure|orgasm|penetration|fuck|fucking|dick|pussy|cock|porn|pornographic|explicit|adult content/gi`
+- Extracts terms and lines
+- Applies 1.5x multiplier to lyrics score (capped at 100)
+- Highlights in pink warning box showing multiplier effect
+
+## VITE CONFIGURATION
+
+**Port**: 8080
+**Host**: `::` (all interfaces)
+**Path Alias**: `@` → `./src`
+**Security Headers**:
+- X-Frame-Options: DENY
+- X-Content-Type-Options: nosniff
+- Content-Security-Policy with allowed domains for APIs
+- CSP allows: openrouter.ai, genius.com, lyrics.ovh, some-random-api.com, lyrist.vercel.app, musixmatch.com
+
+## TAILWIND CONFIGURATION
+
+- Dark mode: class-based (`dark:`)
+- Custom colors via CSS variables
+- Custom animations: `pulse-radar`, `float`, `accordion-down`, `accordion-up`
+- Custom grid template columns: `grid-cols-app-expanded` (320px 1fr 300px), `grid-cols-app-collapsed` (80px 1fr 300px)
+- Border radius: 20px default
+- Custom shadows with opacity variations
+
+## PACKAGE.JSON SCRIPTS
+
+```json
+{
+  "dev": "vite",
+  "build": "vite build",
+  "build:dev": "vite build --mode development",
+  "lint": "eslint .",
+  "preview": "vite preview"
+}
+```
+
+## MOCK ANALYSIS (Demo Mode)
+
+When no valid API key is present:
+- Generates random but realistic scores (0-100) for each category
+- Applies weighted calculation for overall score
+- Determines tier based on overall score
+- Provides detailed breakdown with explanations
+- Includes specific concerns and supporting evidence
+- Simulates 2-4 second API delay
+
+## ERROR HANDLING
+
+- Graceful fallback if Genius API fails (continues with user input)
+- Graceful fallback if lyrics APIs fail (continues without lyrics)
+- Graceful fallback if OpenRouter API fails (uses mock analysis)
+- Toast notifications for errors and successes
+- Input sanitization to prevent XSS
+- API response validation and sanitization
+
+## STYLING DETAILS
+
+- All cards use subtle border: `0.5px solid rgba(255, 255, 255, 0.08)`
+- Smooth transitions: `transition-all duration-300`
+- Loading states use PixelCanvas with purple gradient colors
+- Welcome screen shows tier system explanation with emoji indicators
+- Sidebar collapses/expands with animation
+- Charts use Recharts with custom styling matching theme
+
+## LOCALSTORAGE KEYS
+
+- `halometer-openrouter-key`: OpenRouter API key
+- `halometer-history`: Array of history items (max 10)
+
+## FILE-SPECIFIC REQUIREMENTS
+
+### Index.tsx
+- Uses SidebarProvider for collapsible sidebar
+- Grid layout that changes based on sidebar state
+- Handles analysis orchestration
+- Manages loading states and displays appropriate UI
+
+### analysisService.ts
+- Main entry point: `analyzeSong(songTitle, artist, manualLyrics?)`
+- Orchestrates Genius search, lyrics fetching, AI/mock analysis
+- Returns `AnalysisResult` with full breakdown
+- Extensive console logging for debugging
+
+### llmAnalysisService.ts
+- `analyzeSongWithLLM(songTitle, artist, apiKey, songData?)`
+- Builds comprehensive prompt with devil/sexual detection
+- Makes OpenRouter API call with retry logic (2 attempts)
+- Validates response specificity
+- Sanitizes all outputs
+- Applies sexual content multiplier
+
+### geniusService.ts
+- `searchSong(songTitle, artist)`: Genius API search
+- `getSongLyrics(song)`: Fetches from multiple lyrics APIs
+- `searchSongWithLyrics(songTitle, artist)`: Combined search + lyrics
+
+### openrouter.ts
+- Exports `OPENROUTER_CONFIG`, `CATEGORY_WEIGHTS`, `CATEGORY_TIERS`
+- Configurable model, endpoint, weights, tier thresholds
+
+## COMPONENT REQUIREMENTS
+
+All components should:
+- Use TypeScript with proper interfaces
+- Handle loading and error states
+- Be responsive and mobile-friendly
+- Follow dark theme design system
+- Use shadcn/ui components where possible
+- Include proper accessibility attributes
+
+## SECURITY CONSIDERATIONS
+
+- All user input sanitized (remove HTML tags, limit length)
+- API keys never logged in full
+- XSS prevention in all text rendering
+- CSP headers in Vite config
+- API responses validated and sanitized
+- localStorage usage is safe (no sensitive data except API key, which is user-provided)
+
+## ADDITIONAL NOTES
+
+- The app should work offline (mock analysis) but requires API key for real AI analysis
+- All console logs should be helpful for debugging
+- The pixel canvas animation should respect `prefers-reduced-motion`
+- The sidebar should be collapsible via button in header
+- Charts should be responsive and use theme colors
+- All icons from lucide-react
+- Toast notifications for all user actions (success/error)
+
+---
+
+**BUILD THIS EXACT APPLICATION WITH ALL FEATURES, COMPONENTS, AND FUNCTIONALITY DESCRIBED ABOVE.**
+
