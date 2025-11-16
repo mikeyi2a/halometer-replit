@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { HaloMeterLogo } from "@/components/HaloMeterLogo";
 import { SearchInterface } from "@/components/SearchInterface";
@@ -7,10 +7,14 @@ import { DetailedAnalysisBreakdown } from "@/components/DetailedAnalysisBreakdow
 import { AnalysisHistory } from "@/components/AnalysisHistory";
 import { PixelCanvas } from "@/components/PixelCanvas";
 import { useAnalysisHistory } from "@/hooks/useAnalysisHistory";
+import { useAuth } from "@/hooks/useAuth";
+import { useSavedAnalyses } from "@/hooks/useSavedAnalyses";
 import { AnalysisResult, TIERS, HistoryItem } from "@/types/analysis";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Brain, Menu } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Brain, Menu, LogIn, LogOut, Save, User } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Index() {
@@ -18,6 +22,8 @@ export default function Index() {
   const [currentAnalysis, setCurrentAnalysis] = useState<AnalysisResult | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const { history, addToHistory, clearHistory } = useAnalysisHistory();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+  const { savedAnalyses, saveAnalysis, isSaving } = useSavedAnalyses(isAuthenticated);
   const { toast } = useToast();
 
   const handleAnalyze = async (songTitle: string, artist: string, manualLyrics?: string) => {
@@ -25,7 +31,6 @@ export default function Index() {
     setCurrentAnalysis(null);
 
     try {
-      // This will be replaced with actual API call in Task 2
       const response = await fetch("/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -38,7 +43,12 @@ export default function Index() {
 
       const result: AnalysisResult = await response.json();
       setCurrentAnalysis(result);
-      addToHistory(result);
+      addToHistory(result); // Add to localStorage for all users
+      
+      // Auto-save to database for authenticated users
+      if (isAuthenticated) {
+        saveAnalysis(result);
+      }
 
       toast({
         title: "Analysis Complete",
@@ -94,8 +104,66 @@ export default function Index() {
                     </p>
                   </div>
 
+                  {/* User Profile Section */}
+                  <Card className="p-4 border-card-border">
+                    {authLoading ? (
+                      <div className="flex items-center gap-2">
+                        <div className="h-8 w-8 rounded-full bg-muted animate-pulse" />
+                        <div className="flex-1 space-y-2">
+                          <div className="h-3 bg-muted rounded animate-pulse" />
+                          <div className="h-2 bg-muted rounded w-2/3 animate-pulse" />
+                        </div>
+                      </div>
+                    ) : isAuthenticated && user ? (
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-3">
+                          <Avatar data-testid="avatar-user">
+                            <AvatarImage src={user.profileImageUrl || undefined} />
+                            <AvatarFallback>
+                              <User className="h-4 w-4" />
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-semibold truncate" data-testid="text-user-name">
+                              {user.firstName || user.email || "User"}
+                            </p>
+                            <p className="text-xs text-muted-foreground truncate">
+                              {savedAnalyses.length} saved
+                            </p>
+                          </div>
+                        </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="w-full"
+                          onClick={() => window.location.href = "/api/logout"}
+                          data-testid="button-logout"
+                        >
+                          <LogOut className="h-4 w-4 mr-2" />
+                          Logout
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button
+                        className="w-full"
+                        onClick={() => window.location.href = "/api/login"}
+                        data-testid="button-login"
+                      >
+                        <LogIn className="h-4 w-4 mr-2" />
+                        Login to Save Analyses
+                      </Button>
+                    )}
+                  </Card>
+
                   <AnalysisHistory
-                    history={history}
+                    history={isAuthenticated ? savedAnalyses.map(s => ({
+                      songTitle: s.songTitle,
+                      artist: s.artist,
+                      score: s.overallScore,
+                      tier: s.tierName,
+                      emoji: s.tierEmoji,
+                      timestamp: new Date(s.createdAt!).getTime(),
+                    })) : history}
                     onReanalyze={handleReanalyze}
                     onClear={clearHistory}
                   />

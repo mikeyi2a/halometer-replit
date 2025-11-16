@@ -67,32 +67,47 @@ Preferred communication style: Simple, everyday language.
 ### Data Storage Solutions
 
 **Current Implementation:**
-- In-memory storage (`server/storage.ts`) for user data (MemStorage class)
-- localStorage for client-side persistence (analysis history)
-- No database currently connected
+- PostgreSQL database (Neon Database with serverless driver)
+- Drizzle ORM for type-safe database operations
+- DatabaseStorage class implementing all CRUD operations
+- localStorage for client-side temporary history (non-authenticated users)
 
-**Schema Prepared for Database Migration:**
-- Drizzle ORM configured with PostgreSQL dialect
-- User schema defined in `shared/schema.ts` with UUID primary keys
-- Schema includes username/password fields for authentication (not yet implemented)
-- Migration configuration ready in `drizzle.config.ts`
+**Database Schema:**
+- `users` table: Stores user accounts from Replit Auth (id, email, firstName, lastName, profileImageUrl)
+- `sessions` table: Stores Express session data for authentication (required for Replit Auth)
+- `savedAnalyses` table: Stores user's saved song analyses with full analysis data as JSONB
+- All tables use UUID primary keys with `gen_random_uuid()` defaults
+- Foreign key relationships: savedAnalyses references users with cascade deletion
 
-**Future Database Integration:**
-- PostgreSQL expected as primary database (Neon Database serverless driver included)
-- Drizzle ORM for type-safe database queries
-- Session management prepared with connect-pg-simple
+**Storage Operations:**
+- User operations: getUser, upsertUser (for Replit Auth integration)
+- Saved analyses: getSavedAnalyses, createSavedAnalysis, deleteSavedAnalysis, updateAnalysisVisibility
+- Session management: Handled automatically by connect-pg-simple
 
 ### Authentication and Authorization
 
-**Current State:**
-- No authentication implemented
-- User schema exists but not connected
-- Storage interface prepared for user CRUD operations
+**Current Implementation:**
+- Replit Auth (OpenID Connect) for user authentication
+- Support for Google, GitHub, X, Apple, and email/password login
+- Session-based authentication with PostgreSQL session store
+- Secure session cookies with 7-day TTL
+- Automatic token refresh handling
 
-**Prepared Infrastructure:**
-- User model with username/password fields
-- Zod validation schemas for user input
-- Session store configuration ready for PostgreSQL
+**Authentication Flow:**
+1. User clicks login → redirects to /api/login
+2. Replit Auth handles OAuth flow with selected provider
+3. User data upserted to database on successful login
+4. Session created and stored in PostgreSQL
+5. User redirected back to application
+
+**Protected Routes:**
+- `/api/auth/user`: Get current user data
+- `/api/saved-analyses`: CRUD operations for saved analyses
+- All protected routes use `isAuthenticated` middleware
+
+**Public Routes:**
+- `/api/analyze`: Song analysis (available to all users)
+- `/api/shared/:id`: Public shared analyses
 
 ## External Dependencies
 
