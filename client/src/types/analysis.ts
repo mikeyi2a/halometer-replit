@@ -108,3 +108,26 @@ export const CATEGORY_WEIGHTS = {
 export function getTierFromScore(score: number): TierInfo {
   return TIERS.find(tier => score >= tier.range[0] && score <= tier.range[1]) || TIERS[1];
 }
+
+// Batch analysis types
+export interface BatchSongInput {
+  songTitle: string;
+  artist: string;
+  lyrics?: string;
+}
+
+export interface BatchAnalysisResult {
+  id: string;
+  input: BatchSongInput;
+  result: AnalysisResult | null;
+  error?: string;
+  status: 'pending' | 'analyzing' | 'complete' | 'failed';
+}
+
+export interface BatchAnalysisStats {
+  total: number;
+  complete: number;
+  failed: number;
+  averageScore: number;
+  tierDistribution: { [key: string]: number };
+}

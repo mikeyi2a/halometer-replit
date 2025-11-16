@@ -54,6 +54,83 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Batch analysis endpoint (public - no auth required)
+  app.post("/api/batch-analyze", async (req, res) => {
+    try {
+      const { songs } = req.body;
+
+      if (!Array.isArray(songs) || songs.length === 0) {
+        return res.status(400).json({
+          error: "Invalid request: songs array is required",
+        });
+      }
+
+      if (songs.length > 50) {
+        return res.status(400).json({
+          error: "Batch size limit exceeded: maximum 50 songs per batch",
+        });
+      }
+
+      console.log(`\n📊 Batch analysis request: ${songs.length} songs`);
+
+      // Process songs in parallel with throttling (5 at a time)
+      const batchSize = 5;
+      const results: any[] = [];
+
+      for (let i = 0; i < songs.length; i += batchSize) {
+        const batch = songs.slice(i, i + batchSize);
+        const batchPromises = batch.map(async (song: any, index: number) => {
+          const songIndex = i + index;
+          try {
+            if (!song.songTitle || !song.artist) {
+              return {
+                id: `song-${songIndex}`,
+                input: song,
+                result: null,
+                error: "Missing songTitle or artist",
+                status: 'failed' as const,
+              };
+            }
+
+            const result = await analyzeSong(
+              song.songTitle.trim(),
+              song.artist.trim(),
+              song.lyrics?.trim() || undefined
+            );
+
+            return {
+              id: `song-${songIndex}`,
+              input: song,
+              result,
+              status: 'complete' as const,
+            };
+          } catch (error) {
+            return {
+              id: `song-${songIndex}`,
+              input: song,
+              result: null,
+              error: error instanceof Error ? error.message : "Analysis failed",
+              status: 'failed' as const,
+            };
+          }
+        });
+
+        const batchResults = await Promise.all(batchPromises);
+        results.push(...batchResults);
+
+        console.log(`Processed batch ${Math.floor(i / batchSize) + 1}/${Math.ceil(songs.length / batchSize)}`);
+      }
+
+      res.json({ results });
+    } catch (error) {
+      console.error("Batch analysis error:", error);
+      res.status(500).json({
+        error: "Failed to process batch analysis",
+        message: error instanceof Error ? error.message : "Unknown error",
+      });
+    }
+  });
+
   // Saved analyses routes (protected)
   app.get("/api/saved-analyses", isAuthenticated, async (req: any, res) => {
     try {

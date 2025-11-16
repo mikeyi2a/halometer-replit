@@ -5,12 +5,14 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useEffect } from "react";
 import Index from "@/pages/index";
+import BatchAnalysis from "@/pages/batch-analysis";
 import NotFound from "@/pages/not-found";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Index} />
+      <Route path="/batch" component={BatchAnalysis} />
       <Route component={NotFound} />
     </Switch>
   );

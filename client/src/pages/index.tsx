@@ -14,8 +14,10 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Brain, Menu, LogIn, LogOut, Save, User } from "lucide-react";
+import { Label } from "@/components/ui/label";
+import { Brain, Menu, LogIn, LogOut, Save, User, ListMusic, Music } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Link, useLocation } from "wouter";
 
 export default function Index() {
   const [isLoading, setIsLoading] = useState(false);
@@ -25,6 +27,7 @@ export default function Index() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const { savedAnalyses, saveAnalysis, isSaving } = useSavedAnalyses(isAuthenticated);
   const { toast } = useToast();
+  const [location] = useLocation();
 
   const handleAnalyze = async (songTitle: string, artist: string, manualLyrics?: string) => {
     setIsLoading(true);
@@ -154,6 +157,33 @@ export default function Index() {
                       </Button>
                     )}
                   </Card>
+
+                  {/* Navigation */}
+                  <div className="space-y-2">
+                    <Label className="text-xs text-muted-foreground uppercase tracking-wider">Navigation</Label>
+                    <div className="flex flex-col gap-1">
+                      <Link href="/">
+                        <Button
+                          variant={location === "/" ? "default" : "ghost"}
+                          className="w-full justify-start"
+                          data-testid="nav-single-analysis"
+                        >
+                          <Music className="h-4 w-4 mr-2" />
+                          Single Analysis
+                        </Button>
+                      </Link>
+                      <Link href="/batch">
+                        <Button
+                          variant={location === "/batch" ? "default" : "ghost"}
+                          className="w-full justify-start"
+                          data-testid="nav-batch-analysis"
+                        >
+                          <ListMusic className="h-4 w-4 mr-2" />
+                          Batch Analysis
+                        </Button>
+                      </Link>
+                    </div>
+                  </div>
 
                   <AnalysisHistory
                     history={isAuthenticated ? savedAnalyses.map(s => ({
