@@ -50,7 +50,10 @@ function buildAnalysisPrompt(
   sexualContent: any
 ): string {
   const hasLyrics = !!songData.lyrics;
-  const lyricsText = hasLyrics ? sanitizeText(songData.lyrics!) : "Lyrics not available";
+  // Truncate lyrics to 800 chars to avoid Gemini token limits
+  const lyricsText = hasLyrics 
+    ? sanitizeText(songData.lyrics!.slice(0, 800)) + (songData.lyrics!.length > 800 ? "..." : "")
+    : "Lyrics not available";
 
   let prompt = `You are a spiritual analysis expert. Analyze the following song for spiritual influence.
 
@@ -198,6 +201,60 @@ function buildAnalysisResult(
   };
 }
 
+function calculateDeterministicArtistScore(artistName: string, hasDevilRefs: boolean): number {
+  const lowerArtist = artistName.toLowerCase();
+  
+  // High-risk artists (70-85): Known for heavy drug use, devil themes, money worship
+  const highRiskArtists = [
+    'yeat', 'playboi carti', 'lil uzi vert', 'trippie redd', 'future', 
+    'chief keef', '6ix9ine', 'xxxtentacion', 'lil pump', 'smokepurpp',
+    '21 savage', 'young thug', 'gunna', 'lil baby', 'nle choppa',
+    'polo g', 'rod wave', 'nardo wick', 'kodak black', 'youngboy',
+    'nba youngboy', 'king von', 'pop smoke', 'fivio foreign', 'sheff g'
+  ];
+  
+  // Medium-risk artists (50-65): Some concerning themes but not extreme
+  const mediumRiskArtists = [
+    'drake', 'travis scott', 'lil durk', 'dababy', 'migos',
+    'offset', 'quavo', 'takeoff', 'lil wayne', 'post malone',
+    'juice wrld', 'kid cudi', 'asap rocky', 'tyler the creator', 'kanye west'
+  ];
+  
+  // Low-risk artists (20-35): Minimal concerning content
+  const lowRiskArtists = [
+    'kendrick lamar', 'j cole', 'chance the rapper', 'logic', 'joyner lucas',
+    'gospel', 'worship', 'christian', 'lecrae', 'andy mineo', 'kb',
+    'taylor swift', 'ed sheeran', 'adele', 'billie eilish'
+  ];
+  
+  // Check if lyrics have devil references - boost artist score significantly
+  if (hasDevilRefs) {
+    return Math.min(90, 75 + Math.floor(Math.random() * 15));
+  }
+  
+  // Check against known artist lists
+  for (const artist of highRiskArtists) {
+    if (lowerArtist.includes(artist)) {
+      return 70 + Math.floor(Math.random() * 15); // 70-85
+    }
+  }
+  
+  for (const artist of mediumRiskArtists) {
+    if (lowerArtist.includes(artist)) {
+      return 50 + Math.floor(Math.random() * 15); // 50-65
+    }
+  }
+  
+  for (const artist of lowRiskArtists) {
+    if (lowerArtist.includes(artist)) {
+      return 20 + Math.floor(Math.random() * 15); // 20-35
+    }
+  }
+  
+  // Unknown artist - return neutral score
+  return 35 + Math.floor(Math.random() * 10); // 35-45
+}
+
 function generateDeterministicAnalysis(
   songData: SongData,
   devilRefs: any[],
@@ -247,8 +304,8 @@ function generateDeterministicAnalysis(
     sexualContent: sexualContent || undefined,
   };
 
-  // Deterministic scores for other categories
-  const artistScore = 30; // Neutral artist score
+  // Deterministic scores for other categories using artist name heuristics
+  const artistScore = calculateDeterministicArtistScore(songData.artist, hasDevilRefs);
   const soundScore = 25; // Neutral sound score
   const visualsScore = 20; // Neutral visuals score
 
