@@ -4,6 +4,8 @@ import { analyzeSong } from "./services/analysisService";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { storage } from "./storage";
 import { insertSavedAnalysisSchema } from "@shared/schema";
+import { fetchSpotifyPlaylist } from "./services/spotifyService";
+import { fetchAppleMusicPlaylist } from "./services/appleMusicService";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Setup authentication first
@@ -126,6 +128,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Batch analysis error:", error);
       res.status(500).json({
         error: "Failed to process batch analysis",
+        message: error instanceof Error ? error.message : "Unknown error",
+      });
+    }
+  });
+
+  // Playlist import endpoint (public - no auth required)
+  app.post("/api/playlist/import", async (req, res) => {
+    try {
+      const { type, playlistId, accessToken } = req.body;
+
+      if (!type || !playlistId) {
+        return res.status(400).json({
+          error: "Missing required fields: type and playlistId are required",
+        });
+      }
+
+      if (type !== 'spotify' && type !== 'apple') {
+        return res.status(400).json({
+          error: "Invalid playlist type. Must be 'spotify' or 'apple'",
+        });
+      }
+
+      console.log(`\n🎵 Playlist import request: ${type} playlist ${playlistId}`);
+
+      let playlistData;
+      
+      if (type === 'spotify') {
+        playlistData = await fetchSpotifyPlaylist(playlistId, accessToken);
+      } else {
+        playlistData = await fetchAppleMusicPlaylist(playlistId, accessToken);
+      }
+
+      res.json(playlistData);
+    } catch (error) {
+      console.error("Playlist import error:", error);
+      res.status(500).json({
+        error: "Failed to import playlist",
         message: error instanceof Error ? error.message : "Unknown error",
       });
     }

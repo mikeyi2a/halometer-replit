@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
-import { Brain, Menu, LogIn, LogOut, Save, User, ListMusic, Music } from "lucide-react";
+import { Brain, Menu, LogIn, LogOut, Save, User, ListMusic, Music, List } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Link, useLocation } from "wouter";
 
@@ -180,6 +180,16 @@ export default function Index() {
                         >
                           <ListMusic className="h-4 w-4 mr-2" />
                           Batch Analysis
+                        </Button>
+                      </Link>
+                      <Link href="/playlist">
+                        <Button
+                          variant={location === "/playlist" ? "default" : "ghost"}
+                          className="w-full justify-start"
+                          data-testid="nav-playlist-analysis"
+                        >
+                          <List className="h-4 w-4 mr-2" />
+                          Playlist Analysis
                         </Button>
                       </Link>
                     </div>
